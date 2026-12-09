@@ -1,0 +1,37 @@
+name: Test
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test
+
+  action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the action on the test docs
+        id: check
+        uses: ./
+        with:
+          path: test/fixtures/docs
+          exclude: |
+            legacy/**
+          fail-on: never
+      - name: Expect 2 broken, 1 to review, 1 passing
+        env:
+          BROKEN: ${{ steps.check.outputs.broken }}
+          REVIEW: ${{ steps.check.outputs.review }}
+          PASSED: ${{ steps.check.outputs.passed }}
+        run: |
+          echo "broken=$BROKEN review=$REVIEW passed=$PASSED"
+          test "$BROKEN" = 2 && test "$REVIEW" = 1 && test "$PASSED" = 1

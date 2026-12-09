@@ -1,0 +1,13 @@
+# Connect
+
+{/* docs-check: skip */}
+```ts
+import { alsoNotReal } from 'viem';
+```
+
+```js
+import { ethers } from 'ethers';
+
+const provider = new ethers.providers.JsonRpcProvider('https://rpc.sepolia.org');
+console.log(await provider.getBlockNumber());
+```

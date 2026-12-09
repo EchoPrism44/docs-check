@@ -1,0 +1,39 @@
+# Copy this file to .github/workflows/docs-check.yml in your docs repository.
+name: Docs check
+
+on:
+  # When the docs change.
+  pull_request:
+    paths: ["docs/**"]
+  push:
+    branches: [main]
+    paths: ["docs/**"]
+  # Every Monday, even when nothing in your repo changed:
+  # catches examples broken by new releases of the packages they import.
+  schedule:
+    - cron: "17 6 * * 1"
+  # A "Run workflow" button on the Actions tab.
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: EchoPrism44/docs-check@v0.1.0
+        with:
+          path: docs
+          # Pages that document an old version on purpose:
+          # exclude: |
+          #   versioned_docs/**
+          # Check against the versions you support instead of the latest:
+          # versions-from: package.json
+
+      # Keep the full report for 30 days, also when the check fails.
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: docs-check-report
+          path: docs-check-report
+          retention-days: 30

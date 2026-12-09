@@ -1,0 +1,74 @@
+name: ChainManual Docs Check
+description: Find JavaScript and TypeScript examples in your docs that no longer work with the packages developers install today.
+author: ChainManual
+branding:
+  icon: check-circle
+  color: purple
+
+inputs:
+  path:
+    description: Folder (or single file) with your Markdown/MDX docs, relative to the repository root.
+    default: docs
+  pins:
+    description: |
+      Packages to check against a specific version or range instead of the latest, one per line:
+        viem=2.21.0
+        wagmi=^2
+    default: ""
+  versions-from:
+    description: A package.json to take versions from, for the packages your examples import. Leave empty to check against the latest releases.
+    default: ""
+  exclude:
+    description: |
+      Files to leave out, one glob per line, relative to the docs folder:
+        legacy/**
+        **/changelog.md
+    default: ""
+  fail-on:
+    description: "When to fail the run: broken (default), review (also fail on examples that need a look) or never."
+    default: broken
+  report-dir:
+    description: Where to write report.md and report.json.
+    default: docs-check-report
+  node-version:
+    description: Node.js version to use.
+    default: "22"
+
+outputs:
+  broken:
+    description: Number of broken examples.
+    value: ${{ steps.check.outputs.broken }}
+  review:
+    description: Number of examples that need a look.
+    value: ${{ steps.check.outputs.review }}
+  passed:
+    description: Number of examples that passed.
+    value: ${{ steps.check.outputs.passed }}
+  checked:
+    description: Number of examples complete enough to check.
+    value: ${{ steps.check.outputs.checked }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: ${{ inputs.node-version }}
+
+    - name: Install docs-check
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: npm ci --omit=dev --no-audit --no-fund --loglevel=error
+
+    - name: Check code examples
+      id: check
+      shell: bash
+      # Inputs go through environment variables, never straight into the script.
+      env:
+        DC_PATH: ${{ inputs.path }}
+        DC_PINS: ${{ inputs.pins }}
+        DC_VERSIONS_FROM: ${{ inputs.versions-from }}
+        DC_EXCLUDE: ${{ inputs.exclude }}
+        DC_FAIL_ON: ${{ inputs.fail-on }}
+        DC_REPORT_DIR: ${{ inputs.report-dir }}
+      run: node "$GITHUB_ACTION_PATH/src/action.mjs"
